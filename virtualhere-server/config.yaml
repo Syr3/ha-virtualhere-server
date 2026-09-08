@@ -1,0 +1,59 @@
+---
+name: VirtualHere USB Server
+version: "1.1.0"
+slug: virtualhere_server
+description: >-
+  Share a USB device attached to this machine over the network using
+  VirtualHere USB-over-IP.
+url: https://www.virtualhere.com/
+arch:
+  - amd64
+
+# Run our own foreground process under the base image's s6 supervisor.
+init: false
+startup: services
+
+# Proven working 2026-09-08 (audio, mic, buttons all good over the LAN), so this
+# now defaults to "auto". Was "manual" during testing pending the
+# regression checks (Zigbee + Coral/Frigate).
+boot: auto
+
+# VirtualHere listens on TCP 7575 and answers UDP broadcast auto-discovery.
+# Host networking makes both work on the LAN with no port mapping.
+host_network: true
+
+# Raw USB access: /dev/bus/usb plus the host udev database for device naming.
+usb: true
+udev: true
+privileged:
+  - SYS_RAWIO
+
+# The default add-on AppArmor profile blocks the usbfs ioctls VirtualHere uses
+# to detach kernel drivers from a device before claiming it.
+apparmor: false
+
+# Persists config.ini at /config inside the container. ("app_config" is the
+# current name; "addon_config" is accepted but logs a deprecation warning.)
+map:
+  - app_config:rw
+
+options:
+  server_name: haos-vh
+  # SAFETY: devices Home Assistant itself depends on. VirtualHere exposes every
+  # USB device on the host to any client on the LAN; anything not ignored here
+  # can be yanked away from HA by a click in the Windows client.
+  #   10c4/ea60  Sonoff Zigbee 3.0 Dongle Plus
+  #   18d1/9302  Coral USB Accelerator (post firmware load) - Frigate
+  #   1a6e/*     Coral USB Accelerator (pre firmware load, Global Unichip)
+  #   a12/1      CSR8510 A10 Bluetooth
+  #   8087/29    Intel Bluetooth
+  # Format is VirtualHere's: hex, no leading zeros, comma separated, "*" allowed.
+  ignored_devices: 10c4/ea60,18d1/9302,1a6e/*,a12/1,8087/29
+  enable_easyfind: false
+  extra_args: ""
+
+schema:
+  server_name: str
+  ignored_devices: str
+  enable_easyfind: bool
+  extra_args: str?

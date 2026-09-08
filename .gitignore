@@ -1,0 +1,14 @@
+# Local overrides
+*.local
+*.local.*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Never commit VirtualHere runtime state: it contains EasyFind ID/PIN and
+# licence data specific to one server.
+config.ini
