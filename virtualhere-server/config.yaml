@@ -1,13 +1,13 @@
 ---
 name: VirtualHere USB Server
-version: "1.1.0"
+version: "1.1.0a"
 slug: virtualhere_server
 description: >-
   Share a USB device attached to this machine over the network using
   VirtualHere USB-over-IP.
 url: https://www.virtualhere.com/
 arch:
-  - amd64
+  - aarch64
 
 # Run our own foreground process under the base image's s6 supervisor.
 init: false
@@ -39,21 +39,16 @@ map:
 
 options:
   server_name: haos-vh
-  # SAFETY: devices Home Assistant itself depends on. VirtualHere exposes every
-  # USB device on the host to any client on the LAN; anything not ignored here
-  # can be yanked away from HA by a click in the Windows client.
-  #   10c4/ea60  Sonoff Zigbee 3.0 Dongle Plus
-  #   18d1/9302  Coral USB Accelerator (post firmware load) - Frigate
-  #   1a6e/*     Coral USB Accelerator (pre firmware load, Global Unichip)
-  #   a12/1      CSR8510 A10 Bluetooth
-  #   8087/29    Intel Bluetooth
+  # SAFETY: the only USB devices VirtualHere will expose. Anything not listed
+  # here stays hidden from clients, so Zigbee sticks, Corals etc. can't be
+  # yanked away from HA. Deliberately empty: run.sh refuses to start until set.
   # Format is VirtualHere's: hex, no leading zeros, comma separated, "*" allowed.
-  ignored_devices: 10c4/ea60,18d1/9302,1a6e/*,a12/1,8087/29
+  allowed_devices: ""
   enable_easyfind: false
   extra_args: ""
 
 schema:
   server_name: str
-  ignored_devices: str
+  allowed_devices: str?
   enable_easyfind: bool
   extra_args: str?

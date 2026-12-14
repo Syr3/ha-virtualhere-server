@@ -9,27 +9,30 @@ can be used from another computer as if it were plugged in locally.
 | Option | Default | Purpose |
 |---|---|---|
 | `server_name` | `haos-vh` | Name shown in the VirtualHere client |
-| `ignored_devices` | see below | Devices the server refuses to expose |
+| `allowed_devices` | *(empty — required)* | The only devices the server will expose |
 | `enable_easyfind` | `false` | Register with VirtualHere's cloud relay |
 | `extra_args` | *(empty)* | Extra flags passed to `vhusbd` |
 
-### `ignored_devices` — set this before you start the add-on
+### `allowed_devices` — required
 
-VirtualHere exposes **every** USB device on the host to **any** client on your
-network. This list is the only thing stopping a client from claiming hardware
-Home Assistant itself depends on — a Zigbee or Z-Wave stick, a Coral
-accelerator, a UPS cable. Claiming one takes it away from Home Assistant.
+By default VirtualHere exposes **every** USB device on the host to **any**
+client on your network, including hardware Home Assistant itself depends on — a
+Zigbee or Z-Wave stick, a Coral accelerator, a UPS cable. Claiming one takes it
+away from Home Assistant.
 
-The shipped defaults cover a common HA setup, but **they are examples, not
-protection for your machine**. Check them against your own hardware:
+This add-on instead writes `AllowedDevices` to `config.ini`, so **only** the
+devices you list are visible to clients and everything else stays hidden. The
+option ships empty, and the add-on **refuses to start** until you set it:
 
-| Entry | Device | Breaks if shared |
-|---|---|---|
-| `10c4/ea60` | CP210x serial (Sonoff Zigbee 3.0 Dongle Plus and many others) | Zigbee network |
-| `18d1/9302` | Coral USB Accelerator (after firmware load) | Frigate detection |
-| `1a6e/*` | Coral USB Accelerator (before firmware load) | Frigate detection |
-| `a12/1` | CSR8510 A10 Bluetooth | Bluetooth integrations |
-| `8087/29` | Intel Bluetooth | Bluetooth integrations |
+```
+No allowed_devices configured. Set allowed_devices to the USB device(s) to share ...
+```
+
+Example, sharing a Logitech G935 receiver:
+
+```yaml
+allowed_devices: 46d/a87
+```
 
 To list your own devices, from the HAOS host shell:
 
@@ -40,12 +43,14 @@ done
 ```
 
 Format is VirtualHere's own: hexadecimal, **no leading zeros**, comma
-separated, `*` allowed as a product-ID wildcard. Note `a12/1`, not `0a12/0001`.
+separated, `*` allowed as a product-ID wildcard. Note `46d/a87`, not
+`046d/0a87`. Whitespace is stripped.
 
 Matching is by vendor/product ID, not bus path, so the list survives replugging
 or adding a hub.
 
-`run.sh` warns in the add-on log if one of the critical entries goes missing.
+The option is the source of truth: `run.sh` rewrites the `AllowedDevices` line
+in `config.ini` on every start, so changes take effect on restart.
 
 ### `enable_easyfind`
 
@@ -70,8 +75,9 @@ disabled.
 - The free VirtualHere server shares **one** device at a time with no time
   limit. The client is free.
 - `config.ini` lives at `/addon_configs/<slug>/config.ini` on the host.
-  VirtualHere rewrites it itself, so `run.sh` only seeds it when absent —
-  devices you ignore from the client UI persist across restarts.
+  VirtualHere rewrites it itself, so `run.sh` only seeds it when absent and
+  afterwards just enforces the `AllowedDevices` and `DisableEasyFind` lines —
+  other state VirtualHere stores there persists across restarts.
 - `privileged: [SYS_RAWIO]` plus `usb`/`udev` is sufficient; `full_access` is
   not needed. `apparmor: false` is required, as the default profile blocks the
   usbfs ioctls VirtualHere uses to detach kernel drivers.
@@ -80,6 +86,8 @@ disabled.
 
 | Symptom | Cause |
 |---|---|
+| Add-on stops with `No allowed_devices configured` | Set `allowed_devices` in the add-on configuration. |
+| Client shows no devices | The device's ID isn't in `allowed_devices`, or has leading zeros. |
 | `/usr/bin/with-contenv^M: not found` | `run.sh` saved with CRLF. Convert to LF. |
 | `vhusbd: not found` (binary exists) | Built on a musl/Alpine base. `build.yaml` must use the Debian base — the binaries are glibc-linked. |
 | Device listed but won't connect | AppArmor or privileges. Try `full_access: true` in place of `privileged`. |
