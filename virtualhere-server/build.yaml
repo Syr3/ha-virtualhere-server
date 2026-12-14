@@ -1,6 +1,0 @@
----
-# Debian, not the default Alpine base, on purpose: the vhusbd* binaries are
-# glibc-linked. On a musl/Alpine base the binary fails to start with a
-# misleading "not found" error.
-build_from:
-  amd64: ghcr.io/home-assistant/amd64-base-debian:bookworm

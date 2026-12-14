@@ -44,10 +44,10 @@ base and takes a few minutes.
 .\deploy.ps1 -HaHost homeassistant.local
 ```
 
-> **Before starting the add-on, set `ignored_devices`.** VirtualHere exposes
-> every USB device on the host to any client on your network, and connecting
-> one takes it away from Home Assistant. The shipped defaults are examples from
-> one particular machine, not protection for yours. See
+> **Before starting the add-on, set `allowed_devices`** to the USB device(s)
+> you want to share. Only those are exposed to clients; everything else on the
+> host — Zigbee sticks, Corals and the like — stays hidden. The add-on refuses
+> to start while it is empty. See
 > [virtualhere-server/README.md](virtualhere-server/README.md).
 
 ## Client

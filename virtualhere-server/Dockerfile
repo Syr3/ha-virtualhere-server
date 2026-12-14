@@ -1,10 +1,9 @@
-ARG BUILD_FROM
-FROM ${BUILD_FROM}
+FROM ghcr.io/home-assistant/aarch64-base-debian:bookworm
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # x86_64 host (HAOS generic-x86-64). See build.yaml for the base image rationale.
-ARG VH_SERVER_BINARY=vhusbdx86_64
+ARG VH_SERVER_BINARY=vhusbdarm64
 
 # usbutils is kept deliberately: `lsusb` inside the container is the fastest way
 # to tell "the host doesn't see the dongle" from "the container doesn't see it".
